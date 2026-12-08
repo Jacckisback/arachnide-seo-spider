@@ -4,7 +4,7 @@
 
 | Brique | Fichier | Rôle dans la v3.5 |
 |---|---|---|
-| Stack | Node ≥ 18 (ES modules), serveur HTTP natif `src/server.mjs`, UI vanilla JS `public/app.js` + `public/index.html`, cheerio, zod 4 | Inchangée : pas de framework ajouté |
+| Stack | Node ≥ 20 (ES modules), serveur HTTP natif `src/server.mjs`, UI vanilla JS `public/app.js` + `public/index.html`, cheerio, zod 4 | Inchangée : pas de framework ajouté |
 | Crawl | `crawler.mjs` → `analyze.mjs` → résultat `R` (`R.pages`, `R.issues[{id, severity, category, impact, effort, count, items[{url, detail}]}]`, `R.meta`) | Source des problèmes à corriger |
 | Suggestions | `src/fixes.mjs` (`ISSUE_FIELDS`, contraintes de longueur, contexte de page) | Base du choix « IA / automatique / manuel » |
 | Changements | `src/changes.mjs` : `validateChange`, `previewChanges`, `applyChanges` (journal `~/.arachnide/journal`), `verifyBatch`, `rollback` | Application, vérification, annulation des Fix |

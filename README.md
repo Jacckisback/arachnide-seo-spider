@@ -9,7 +9,7 @@
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-8cc63f" alt="MIT license"></a>
   <img src="https://img.shields.io/badge/version-3.25.0-3d5f17" alt="Version 3.25.0">
-  <img src="https://img.shields.io/badge/node-%E2%89%A5%2018.17-3d5f17" alt="Node.js 18.17 or newer">
+  <img src="https://img.shields.io/badge/node-%E2%89%A5%2020-3d5f17" alt="Node.js 20 or newer">
   <img src="https://img.shields.io/badge/platforms-macOS%20%7C%20Windows%20%7C%20Linux-555" alt="macOS, Windows, Linux">
   <img src="https://img.shields.io/badge/languages-EN%20FR%20DE%20ES%20IT%20PT-555" alt="6 languages">
   <a href="https://github.com/Jacckisback/arachnide-seo-spider/actions"><img src="https://github.com/Jacckisback/arachnide-seo-spider/actions/workflows/test.yml/badge.svg" alt="Tests"></a>
@@ -315,7 +315,7 @@ Safety first: preview before every write, permission prompt for each write, per-
 
 ### 1. Install Node.js
 
-Download the **LTS** version from **[nodejs.org](https://nodejs.org)** and install it like any other program. You need version 18.17 or newer; the latest LTS is recommended. To check your version, open a terminal and type `node -v`.
+Download the **LTS** version from **[nodejs.org](https://nodejs.org)** and install it like any other program. You need version 20 or newer; the latest LTS is recommended. To check your version, open a terminal and type `node -v`.
 
 For **JavaScript rendering**, you also need Google Chrome, Microsoft Edge, Chromium or Brave installed. Arachnide finds the browser automatically.
 
