@@ -32,7 +32,7 @@ export default {
   // Home
   'home.title': 'Audit the technical SEO of any website',
   'home.subtitle': 'Enter a URL and click Crawl. Arachnide explores the site like Googlebot and tells you what to fix, in which order.',
-  'home.f1t': '90 SEO checks',
+  'home.f1t': '120 SEO checks',
   'home.f1': 'Status codes, titles, duplicate content, internal linking, sitemaps, hreflang, structured data…',
   'home.f2t': 'JavaScript rendering',
   'home.f2': 'Audits React, Vue or Angular sites the way Google sees them, with LCP and CLS.',
@@ -540,7 +540,7 @@ export default {
   'report.crawlSetup': 'Crawl settings',
   'report.mode': 'Mode',
   'report.methodology': 'Methodology',
-  'report.methodologyText': 'The website was crawled with Arachnide SEO Spider, which follows links like Googlebot, reads robots.txt and XML sitemaps, then runs about 90 technical checks. Each issue is classified by severity, then prioritised by SEO impact, number of affected URLs and estimated effort to fix.',
+  'report.methodologyText': 'The website was crawled with Arachnide SEO Spider, which follows links like Googlebot, reads robots.txt and XML sitemaps, then runs about 120 technical checks. Each issue is classified by severity, then prioritised by SEO impact, number of affected URLs and estimated effort to fix.',
   'report.sevDef.error': 'Blocks indexing or seriously harms rankings. Fix first.',
   'report.sevDef.warning': 'Holds back SEO performance. Fix as soon as possible.',
   'report.sevDef.notice': 'Best practice or optimisation. Address according to your resources.',

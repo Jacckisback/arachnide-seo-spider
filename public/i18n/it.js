@@ -32,7 +32,7 @@ export default {
   // Home
   'home.title': 'Analizza la SEO tecnica di qualsiasi sito',
   'home.subtitle': 'Inserisci un URL e fai clic su Avvia crawl. Arachnide esplora il sito come Googlebot e ti dice cosa correggere e in quale ordine.',
-  'home.f1t': '90 controlli SEO',
+  'home.f1t': '120 controlli SEO',
   'home.f1': 'Codici di stato, title, contenuti duplicati, link interni, sitemap, hreflang, dati strutturati…',
   'home.f2t': 'Rendering JavaScript',
   'home.f2': 'Analizza i siti React, Vue o Angular come Google, con LCP e CLS.',
@@ -539,7 +539,7 @@ export default {
   'report.crawlSetup': 'Parametri del crawl',
   'report.mode': 'Modalità',
   'report.methodology': 'Metodologia',
-  'report.methodologyText': 'Il sito è stato scansionato con Arachnide SEO Spider, che segue i link come Googlebot, legge il robots.txt e le sitemap XML e applica circa 90 controlli tecnici. Ogni problema è classificato per gravità, poi ordinato per priorità in base all’impatto SEO, al numero di URL interessati e allo sforzo di correzione stimato.',
+  'report.methodologyText': 'Il sito è stato scansionato con Arachnide SEO Spider, che segue i link come Googlebot, legge il robots.txt e le sitemap XML e applica circa 120 controlli tecnici. Ogni problema è classificato per gravità, poi ordinato per priorità in base all’impatto SEO, al numero di URL interessati e allo sforzo di correzione stimato.',
   'report.sevDef.error': 'Blocca l’indicizzazione o danneggia seriamente il posizionamento. Da correggere con priorità.',
   'report.sevDef.warning': 'Limita le prestazioni SEO. Da correggere appena possibile.',
   'report.sevDef.notice': 'Best practice o ottimizzazione. Da gestire in base alle tue risorse.',

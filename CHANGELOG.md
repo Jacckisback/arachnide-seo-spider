@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Two new directive-conflict checks, Google Ads parameters (contribution by @Chryzalide, #32)
+- **`noindex-canonical-conflict`** (warning, directives): pages that combine `noindex` (meta robots or `X-Robots-Tag`) with a canonical pointing to another URL — two contradictory signals.
+- **`robots-blocked-noindex`** (warning, directives): pages disallowed in `robots.txt` that also send `noindex`; search engines cannot crawl them to read the directive. Detected when crawling with `--robots report`.
+- **URL normalisation**: `gad_source` and `gad_campaignid` (Google Ads auto-tagging) join the tracking parameters removed from URLs.
+- Labels, descriptions, fixes and action names in the six languages.
+- **Tests**: both checks with meta and header, negative cases, parameter stripping.
+
+### Documentation
+- The README, the home screen and the report methodology said "about 90 checks"; the analysis now runs about 120 (122 issue types). Figure updated in the six languages.
+
 ## 3.25.0 — 2026-11-20
 
 ### Client report: an expert's dossier, not a printout
