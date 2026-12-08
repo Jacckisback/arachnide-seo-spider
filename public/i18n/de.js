@@ -32,7 +32,7 @@ export default {
   // Startseite
   'home.title': 'Prüfen Sie die technische SEO jeder beliebigen Website',
   'home.subtitle': 'Geben Sie eine URL ein und klicken Sie auf Crawlen. Arachnide durchsucht die Website wie der Googlebot und zeigt Ihnen, was Sie in welcher Reihenfolge beheben sollten.',
-  'home.f1t': '90 SEO-Prüfungen',
+  'home.f1t': '120 SEO-Prüfungen',
   'home.f1': 'Statuscodes, Titles, Duplicate Content, interne Verlinkung, Sitemaps, hreflang, strukturierte Daten…',
   'home.f2t': 'JavaScript-Rendering',
   'home.f2': 'Analysiert React-, Vue- oder Angular-Websites wie Google, inklusive LCP und CLS.',
@@ -539,7 +539,7 @@ export default {
   'report.crawlSetup': 'Crawl-Einstellungen',
   'report.mode': 'Modus',
   'report.methodology': 'Methodik',
-  'report.methodologyText': 'Die Website wurde mit Arachnide SEO Spider gecrawlt, der Links wie der Googlebot folgt, die robots.txt und die XML-Sitemaps liest und anschließend rund 90 technische Prüfungen durchführt. Jedes Problem wird nach Schweregrad eingestuft und dann nach SEO-Wirkung, Anzahl betroffener URLs und geschätztem Aufwand priorisiert.',
+  'report.methodologyText': 'Die Website wurde mit Arachnide SEO Spider gecrawlt, der Links wie der Googlebot folgt, die robots.txt und die XML-Sitemaps liest und anschließend rund 120 technische Prüfungen durchführt. Jedes Problem wird nach Schweregrad eingestuft und dann nach SEO-Wirkung, Anzahl betroffener URLs und geschätztem Aufwand priorisiert.',
   'report.sevDef.error': 'Verhindert die Indexierung oder schadet dem Ranking erheblich. Vorrangig beheben.',
   'report.sevDef.warning': 'Bremst die SEO-Performance. So bald wie möglich beheben.',
   'report.sevDef.notice': 'Best Practice oder Optimierung. Je nach verfügbaren Ressourcen umsetzen.',

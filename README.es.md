@@ -23,7 +23,7 @@
 **Arachnide** es un rastreador SEO técnico gratuito que funciona en tu propio ordenador, como Screaming Frog SEO Spider. Explora un sitio web como lo hace Googlebot, **renderiza JavaScript** si quieres y convierte el rastreo en una auditoría priorizada:
 
 - una puntuación de salud sobre 100 y una puntuación por categoría;
-- **unas 90 comprobaciones**, cada una con una explicación y una solución;
+- **unas 120 comprobaciones**, cada una con una explicación y una solución;
 - un plan de acción ordenado por impacto y esfuerzo;
 - un **informe PDF de marca blanca** para tus clientes, en 6 idiomas.
 

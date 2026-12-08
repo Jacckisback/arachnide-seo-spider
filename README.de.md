@@ -23,7 +23,7 @@
 **Arachnide** ist ein kostenloser Crawler für technisches SEO, der auf Ihrem eigenen Computer läuft, ähnlich wie Screaming Frog SEO Spider. Er durchsucht eine Website so wie der Googlebot, **rendert auf Wunsch JavaScript** und macht aus dem Crawl ein priorisiertes Audit:
 
 - einen Health Score von 100 Punkten und eine Bewertung für jede Kategorie;
-- **rund 90 Prüfungen**, jeweils mit Erklärung und Lösung;
+- **rund 120 Prüfungen**, jeweils mit Erklärung und Lösung;
 - einen Maßnahmenplan, sortiert nach Wirkung und Aufwand;
 - einen **White-Label-PDF-Bericht** für Ihre Kunden, in 6 Sprachen.
 
