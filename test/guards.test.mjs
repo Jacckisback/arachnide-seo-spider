@@ -34,6 +34,7 @@ test('paramètres d’URL : triés, paramètres de suivi retirés, désactivable
   const c = new Crawler('https://x.fr/', {});
   assert.equal(c.normalize('https://x.fr/p?b=2&a=1'), 'https://x.fr/p?a=1&b=2');
   assert.equal(c.normalize('https://x.fr/p?utm_source=nl&id=3&gclid=abc&fbclid=x'), 'https://x.fr/p?id=3');
+  assert.equal(c.normalize('https://x.fr/p?gad_source=1&gad_campaignid=987654&srsltid=abc&id=3'), 'https://x.fr/p?id=3');
   assert.equal(c.normalize('https://x.fr/p?utm_campaign=x'), 'https://x.fr/p');
   assert.equal(c.normalize('https://x.fr/p?page=2'), 'https://x.fr/p?page=2'); // un vrai paramètre reste
   assert.equal(c.normalize('https://x.fr/p?q=a%20b&q=c'), 'https://x.fr/p?q=a%20b&q=c'); // valeurs intactes, ordre stable

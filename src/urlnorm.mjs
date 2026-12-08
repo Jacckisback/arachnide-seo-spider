@@ -6,7 +6,7 @@
 //   - « /a? » = « /a ».
 
 // Paramètres de suivi : ils ne changent pas la page (Google les ignore).
-export const TRACKING_PARAMS = /^(utm_[a-z0-9_]+|gclid|gclsrc|dclid|gbraid|wbraid|fbclid|msclkid|mc_cid|mc_eid|yclid|twclid|ttclid|igshid|srsltid|_hsenc|_hsmi|hsctatracking|mkt_tok|vero_id|s_kwcid|ef_id|zanpid|_ga|_gl|_gid|_ke|oly_enc_id|oly_anon_id|rb_clickid|trk_[a-z0-9_]+|ref_src|ref_url)$/i;
+export const TRACKING_PARAMS = /^(utm_[a-z0-9_]+|gclid|gclsrc|dclid|gbraid|wbraid|gad_source|gad_campaignid|fbclid|msclkid|mc_cid|mc_eid|yclid|twclid|ttclid|igshid|srsltid|_hsenc|_hsmi|hsctatracking|mkt_tok|vero_id|s_kwcid|ef_id|zanpid|_ga|_gl|_gid|_ke|oly_enc_id|oly_anon_id|rb_clickid|trk_[a-z0-9_]+|ref_src|ref_url)$/i;
 
 const upperHex = (x) => x.replace(/%[0-9a-f]{2}/gi, (m) => m.toUpperCase());
 const keyOf = (kv) => {

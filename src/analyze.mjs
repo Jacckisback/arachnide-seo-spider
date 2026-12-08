@@ -588,6 +588,8 @@ export function analyze(crawler) {
 
   // Directives
   add('noindex', 'notice', 'directives', 'medium', 'low', u(html200.filter((p) => robotsHas(p, 'noindex')), (p) => p.metaRobots || p.xRobotsTag));
+  add('noindex-canonical-conflict', 'warning', 'directives', 'high', 'low', u(html200.filter((p) => robotsHas(p, 'noindex') && p.canonical && p.canonical !== p.url), (p) => `→ ${p.canonical}`));
+  add('robots-blocked-noindex', 'warning', 'directives', 'high', 'low', u(html200.filter((p) => p.robotsBlocked && robotsHas(p, 'noindex')), (p) => p.metaRobots || p.xRobotsTag));
   add('nofollow-page', 'notice', 'directives', 'low', 'low', u(html200.filter((p) => robotsHas(p, 'nofollow'))));
   add('blocked-robots', 'notice', 'directives', 'medium', 'low', u(pages.filter((p) => p.blockedByRobots || p.robotsBlocked)));
 
