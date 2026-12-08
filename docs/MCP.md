@@ -34,7 +34,7 @@ CMS APIs cover ≈ 53% of all websites. The files and Cloudflare connectors cove
 
 ## Install
 
-Requires Node.js 18.17+ and the Arachnide folder (`npm install` already done).
+Requires Node.js 20+ and the Arachnide folder (`npm install` already done).
 
 **Claude Code**
 

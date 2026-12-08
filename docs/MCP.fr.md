@@ -34,7 +34,7 @@ Les API des CMS couvrent environ 53 % de l'ensemble des sites web. Les connecteu
 
 ## Installation
 
-Prérequis : Node.js 18.17+ et le dossier Arachnide (avec `npm install` déjà exécuté).
+Prérequis : Node.js 20+ et le dossier Arachnide (avec `npm install` déjà exécuté).
 
 **Claude Code**
 

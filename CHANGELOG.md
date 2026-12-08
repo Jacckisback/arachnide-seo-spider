@@ -9,6 +9,9 @@
 - Labels, descriptions, fixes and action names in the six languages.
 - **Tests**: both checks with meta and header, negative cases, parameter stripping.
 
+### Node.js 20 minimum
+- Node.js 18 reached end of life in April 2025 and the agents gateway (MCP over HTTP) no longer worked on it (`crypto is not defined`), which kept the CI red. The minimum is now **Node.js 20** (`engines`, READMEs in the six languages, MCP docs); the CI tests Node 20 and 22.
+
 ### Documentation
 - The README, the home screen and the report methodology said "about 90 checks"; the analysis now runs about 120 (122 issue types). Figure updated in the six languages.
 
