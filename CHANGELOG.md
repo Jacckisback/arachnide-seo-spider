@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.26.0 — 2026-12-09
 
 ### Visits sent by AI assistants, page by page (Google Analytics 4)
 Which pages do ChatGPT, Claude, Perplexity or Gemini actually send readers to? With GA4 connected, Arachnide now answers per page.
