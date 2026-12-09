@@ -2,6 +2,7 @@
 // (clics, impressions, CTR, position par URL) via l'API (compte de service) ou l'import du CSV exporté.
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
+import { aiSourceOf, addAiBy, AI_SOURCE_FILTER } from '../public/shared/ai-sources.js';
 
 // ——— PageSpeed Insights / CrUX ———
 // https://developers.google.com/speed/docs/insights/rest/v5/pagespeedapi/runpagespeed
@@ -274,10 +275,55 @@ export async function fetchGa4Pages({ keyJson, property, siteUrl, days = 90, fet
     }
     if (!json.rows || offset + LIMIT >= (json.rowCount || 0)) break;
   }
-  return { property: prop, start: day(start), end: day(end), rows };
+  // Visites envoyées par les assistants IA (ChatGPT, Claude, Perplexity, Gemini…) : second rapport, filtré sur la
+  // source de la session. S'il échoue (dimension refusée, quota), les sessions par page restent valables : `ai` vaut
+  // false et `aiError` dit pourquoi.
+  let ai = false;
+  let aiError;
+  try {
+    const byKey = new Map(rows.map((r) => [r.host + '\u0000' + r.path, r]));
+    for (let offset = 0; offset < 1000000; offset += LIMIT) {
+      const r = await fetch(`${api}/${prop}:runReport`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          dateRanges: [{ startDate: day(start), endDate: day(end) }],
+          dimensions: [{ name: 'hostName' }, { name: 'pagePath' }, { name: 'sessionSource' }],
+          metrics: [{ name: 'sessions' }],
+          dimensionFilter: { filter: { fieldName: 'sessionSource', stringFilter: { matchType: 'PARTIAL_REGEXP', value: AI_SOURCE_FILTER, caseSensitive: false } } },
+          limit: LIMIT,
+          offset,
+          keepEmptyRows: false,
+        }),
+      });
+      const json = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(json.error?.message || String(r.status));
+      for (const row of json.rows || []) {
+        const [host, path, source] = row.dimensionValues.map((d) => d.value);
+        const n = Number(row.metricValues[0]?.value) || 0;
+        const id = aiSourceOf(source);
+        if (!id || !n) continue;
+        const k = host + '\u0000' + path;
+        let page = byKey.get(k);
+        if (!page) {
+          page = { host, path, sessions: n, views: 0, users: 0, engaged: 0 };
+          rows.push(page);
+          byKey.set(k, page);
+        }
+        page.ai = (page.ai || 0) + n;
+        page.aiBy = addAiBy(page.aiBy || {}, { [id]: n });
+      }
+      if (!json.rows || offset + LIMIT >= (json.rowCount || 0)) break;
+    }
+    ai = true;
+  } catch (e) {
+    aiError = e.message;
+  }
+  return { property: prop, start: day(start), end: day(end), rows, ai, aiError };
 }
 
 // ——— Import d'un export CSV de GA4 (Rapports → Engagement → Pages et écrans, ou Page de destination) ———
+// Avec la dimension secondaire « Source de la session », l'export donne aussi les visites venues des assistants IA.
 // Les lignes « # … » de l'en-tête GA4 sont ignorées ; colonnes reconnues dans les 6 langues de l'interface GA4.
 const GA4_HEAD = {
   path: /^(page path.*|page path and screen class|landing page.*|chemin de (la )?page.*|page de destination.*|ruta de (la )?página.*|página de destino.*|seitenpfad.*|zielseite.*|percorso (della )?pagina.*|pagina di destinazione.*|caminho da página.*|página de entrada.*|página de destino.*)$/i,
@@ -286,6 +332,8 @@ const GA4_HEAD = {
   views: /^(views|vues|visualizaciones|aufrufe|visualizzazioni|visualizações|visualizacoes|screen page views|pageviews)$/i,
   users: /^(active users|users|utilisateurs actifs|utilisateurs|usuarios activos|usuarios|aktive nutzer|nutzer|utenti attivi|utenti|usuários ativos|usuários|usuarios ativos)$/i,
   engaged: /^(engaged sessions|sessions avec engagement|sesiones con interacción|sitzungen mit interaktionen|sessioni con engagement|sessões engajadas)$/i,
+  // Dimension secondaire « Source de la session » (ou « Source / support ») : sert à compter les visites venues des IA.
+  source: /^(session source.*|source( ?\/ ?support)? de (la )?session.*|fuente( ?\/ ?medio)? de (la )?sesión.*|sitzungsquelle.*|sorgente( ?\/ ?mezzo)?( della)? sessione.*|origem( ?\/ ?(mídia|meio))? da sessão.*)$/i,
 };
 
 export function parseGa4Csv(text) {
@@ -317,7 +365,15 @@ export function parseGa4Csv(text) {
         continue;
       }
     }
-    out.push({ host, path, sessions: col.sessions >= 0 ? num(r[col.sessions]) ?? 0 : null, views: col.views >= 0 ? num(r[col.views]) ?? 0 : null, users: col.users >= 0 ? num(r[col.users]) ?? 0 : null, engaged: col.engaged >= 0 ? num(r[col.engaged]) ?? 0 : null });
+    const rec = { host, path, sessions: col.sessions >= 0 ? num(r[col.sessions]) ?? 0 : null, views: col.views >= 0 ? num(r[col.views]) ?? 0 : null, users: col.users >= 0 ? num(r[col.users]) ?? 0 : null, engaged: col.engaged >= 0 ? num(r[col.engaged]) ?? 0 : null };
+    // Export ventilé par source : une ligne par (page, source). Les lignes d'une même page sont additionnées au
+    // rapprochement ; celles dont la source est un assistant IA alimentent `ai`.
+    if (col.source >= 0 && col.sessions >= 0) {
+      const id = aiSourceOf(r[col.source]);
+      rec.ai = id ? rec.sessions : 0;
+      if (id && rec.sessions) rec.aiBy = { [id]: rec.sessions };
+    }
+    out.push(rec);
   }
   if (!out.length) throw new Error('No page rows found in this CSV.');
   return out;

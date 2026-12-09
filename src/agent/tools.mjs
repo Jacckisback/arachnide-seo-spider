@@ -111,6 +111,7 @@ export async function buildTools(ctx = standaloneContext(), { lang = process.env
     search_console: R.meta.gsc || undefined,
     server_logs: R.meta.logs ? { period: R.meta.logs.period, events: R.meta.logs.events, googlebot_hits: R.meta.logs.googlebotHits, bot_hits: R.meta.logs.botHits, urls_outside_crawl: R.meta.logs.outsidePages, verification: R.meta.logs.verification } : undefined,
     google_analytics: R.meta.ga4 || undefined,
+    pruning: R.meta.prune ? { ...R.meta.prune.counts, sources: R.meta.prune.sources } : undefined,
     pagespeed: R.meta.psi ? { tested: R.meta.psi.tested, strategy: R.meta.psi.strategy, origin_core_web_vitals: R.meta.psi.origin } : undefined,
     crawl_warnings: R.meta.warnings?.length ? R.meta.warnings : undefined,
     segment: R.meta.segment || undefined,
@@ -343,7 +344,8 @@ export async function buildTools(ctx = standaloneContext(), { lang = process.env
       depth_min: z.number().int().min(0).optional(),
       depth_max: z.number().int().min(0).optional(),
       issue_id: z.string().optional().describe('Only pages affected by this issue'),
-      sort: z.enum(['link_score', 'depth', 'inlinks', 'words', 'url', 'sessions', 'log_hits', 'googlebot_hits']).default('link_score').describe('"sessions" needs Google Analytics 4 data; "log_hits" / "googlebot_hits" need imported server logs'),
+      pruning: z.enum(['noindex', 'redirect', 'improve', 'keep']).optional().describe('Only pages with this pruning verdict (needs Search Console or Google Analytics 4 data): "noindex" and "redirect" are the candidates with no audience, "improve" has demand but converts poorly'),
+      sort: z.enum(['link_score', 'depth', 'inlinks', 'words', 'url', 'sessions', 'ai_sessions', 'log_hits', 'googlebot_hits']).default('link_score').describe('"sessions" needs Google Analytics 4 data; "ai_sessions" (visits sent by ChatGPT, Claude, Perplexity, Gemini…) needs the GA4 API or a CSV with the session source; "log_hits" / "googlebot_hits" need imported server logs'),
       limit: z.number().int().min(1).max(500).default(50),
       offset: z.number().int().min(0).default(0),
     },
@@ -362,13 +364,14 @@ export async function buildTools(ctx = standaloneContext(), { lang = process.env
         if (a.depth_min != null && !(p.depth != null && p.depth >= a.depth_min)) return false;
         if (a.depth_max != null && !(p.depth != null && p.depth <= a.depth_max)) return false;
         if (affected && !affected.has(p.url)) return false;
+        if (a.pruning && p.prune?.verdict !== a.pruning) return false;
         return true;
       });
-      const by = { link_score: (x, y) => (y.linkScore || 0) - (x.linkScore || 0), depth: (x, y) => (x.depth ?? 99) - (y.depth ?? 99), inlinks: (x, y) => (y.uniqueInlinks || 0) - (x.uniqueInlinks || 0), words: (x, y) => (y.wordCount || 0) - (x.wordCount || 0), sessions: (x, y) => (y.ga4?.sessions || 0) - (x.ga4?.sessions || 0), log_hits: (x, y) => (y.log?.hits || 0) - (x.log?.hits || 0), googlebot_hits: (x, y) => (y.log?.googlebot || 0) - (x.log?.googlebot || 0), url: (x, y) => x.url.localeCompare(y.url) };
+      const by = { link_score: (x, y) => (y.linkScore || 0) - (x.linkScore || 0), depth: (x, y) => (x.depth ?? 99) - (y.depth ?? 99), inlinks: (x, y) => (y.uniqueInlinks || 0) - (x.uniqueInlinks || 0), words: (x, y) => (y.wordCount || 0) - (x.wordCount || 0), sessions: (x, y) => (y.ga4?.sessions || 0) - (x.ga4?.sessions || 0), ai_sessions: (x, y) => (y.ga4?.ai || 0) - (x.ga4?.ai || 0), log_hits: (x, y) => (y.log?.hits || 0) - (x.log?.hits || 0), googlebot_hits: (x, y) => (y.log?.googlebot || 0) - (x.log?.googlebot || 0), url: (x, y) => x.url.localeCompare(y.url) };
       rows.sort(by[a.sort]);
       const issuesOf = new Map();
       for (const i of R.issues) for (const it of i.items) issuesOf.set(it.url, (issuesOf.get(it.url) || 0) + 1);
-      return { crawl_id: id, total: rows.length, offset: a.offset, has_more: a.offset + a.limit < rows.length, pages: rows.slice(a.offset, a.offset + a.limit).map((p) => ({ url: p.url, status: p.status, indexable: p.indexable, depth: p.depth, title: p.title, link_score: p.linkScore, inlinks: p.uniqueInlinks, words: p.wordCount, sessions: p.ga4?.sessions, log_hits: p.log?.hits, googlebot_hits: p.log?.googlebot, last_crawled_by_googlebot: p.log?.googlebot ? p.log.last : undefined, segment: p.segment, issues: issuesOf.get(p.url) || 0 })) };
+      return { crawl_id: id, total: rows.length, offset: a.offset, has_more: a.offset + a.limit < rows.length, pages: rows.slice(a.offset, a.offset + a.limit).map((p) => ({ url: p.url, status: p.status, indexable: p.indexable, depth: p.depth, title: p.title, link_score: p.linkScore, inlinks: p.uniqueInlinks, words: p.wordCount, sessions: p.ga4?.sessions, ai_sessions: p.ga4?.ai, ai_sources: p.ga4?.aiBy, pruning: p.prune, log_hits: p.log?.hits, googlebot_hits: p.log?.googlebot, last_crawled_by_googlebot: p.log?.googlebot ? p.log.last : undefined, segment: p.segment, issues: issuesOf.get(p.url) || 0 })) };
     },
   });
 
