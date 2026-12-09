@@ -62,11 +62,29 @@ test('API GA4 : jeton (portée analytics.readonly), propriété trouvée par le 
     if (req.url === '/admin/properties/222/dataStreams?pageSize=200') return res.end(JSON.stringify({ dataStreams: [{ type: 'ANDROID_APP_DATA_STREAM' }, { webStreamData: { defaultUri: 'https://exemple.fr/' } }] }));
     if (req.url === '/data/properties/222:runReport') {
       const q = JSON.parse(body);
+      // Second rapport : visites venues des assistants IA, filtré sur la source de la session.
+      if (q.dimensions.length === 3) {
+        assert.deepEqual(q.dimensions.map((d) => d.name), ['hostName', 'pagePath', 'sessionSource']);
+        assert.deepEqual(q.metrics.map((m) => m.name), ['sessions']);
+        assert.equal(q.dimensionFilter.filter.fieldName, 'sessionSource');
+        assert.equal(q.dimensionFilter.filter.stringFilter.matchType, 'PARTIAL_REGEXP');
+        assert.ok(new RegExp(q.dimensionFilter.filter.stringFilter.value, 'i').test('chatgpt.com'));
+        const ai = (p, src, n) => ({ dimensionValues: [{ value: 'www.exemple.fr' }, { value: p }, { value: src }], metricValues: [{ value: String(n) }] });
+        return res.end(JSON.stringify({ rowCount: 4, rows: [ai('/fin', 'chatgpt.com', 3), ai('/fin', 'perplexity.ai', 2), ai('/fin', 'geminiweb.example', 7), ai('/ia-seule', 'claude.ai', 1)] }));
+      }
       assert.deepEqual(q.dimensions.map((d) => d.name), ['hostName', 'pagePath']);
       assert.deepEqual(q.metrics.map((m) => m.name), ['sessions', 'screenPageViews', 'activeUsers', 'engagedSessions']);
       const mk = (p, n) => ({ dimensionValues: [{ value: 'www.exemple.fr' }, { value: p }], metricValues: [{ value: String(n) }, { value: String(n * 2) }, { value: String(n) }, { value: '1' }] });
       if (q.offset === 0) return res.end(JSON.stringify({ rowCount: 100001, rows: Array.from({ length: 100000 }, (_, i) => mk(`/p${i}`, 1)) }));
       return res.end(JSON.stringify({ rowCount: 100001, rows: [mk('/fin', 9)] }));
+    }
+    if (req.url === '/data/properties/444444:runReport') {
+      const q = JSON.parse(body);
+      if (q.dimensions.length === 3) {
+        res.writeHead(400);
+        return res.end(JSON.stringify({ error: { message: 'Incompatible dimensions.' } }));
+      }
+      return res.end(JSON.stringify({ rowCount: 1, rows: [{ dimensionValues: [{ value: 'www.exemple.fr' }, { value: '/a' }], metricValues: [{ value: '4' }, { value: '5' }, { value: '3' }, { value: '2' }] }] }));
     }
     if (req.url === '/data/properties/999999999:runReport') {
       res.writeHead(403);
@@ -81,8 +99,17 @@ test('API GA4 : jeton (portée analytics.readonly), propriété trouvée par le 
   try {
     const r = await fetchGa4Pages({ keyJson, siteUrl: 'https://www.exemple.fr/', days: 30, api: base + '/data', admin: base + '/admin' });
     assert.equal(r.property, 'properties/222');
-    assert.equal(r.rows.length, 100001);
-    assert.deepEqual(r.rows.at(-1), { host: 'www.exemple.fr', path: '/fin', sessions: 9, views: 18, users: 9, engaged: 1 });
+    // 100 001 pages, plus une page vue seulement dans le rapport des assistants IA.
+    assert.equal(r.rows.length, 100002);
+    assert.equal(r.ai, true);
+    assert.deepEqual(r.rows.at(-2), { host: 'www.exemple.fr', path: '/fin', sessions: 9, views: 18, users: 9, engaged: 1, ai: 5, aiBy: { chatgpt: 3, perplexity: 2 } }); // source inconnue ignorée
+    assert.deepEqual(r.rows.at(-1), { host: 'www.exemple.fr', path: '/ia-seule', sessions: 1, views: 0, users: 0, engaged: 0, ai: 1, aiBy: { claude: 1 } });
+    assert.equal(r.rows[0].ai, undefined);
+    // Rapport des assistants IA refusé : les sessions par page restent, `ai` vaut false et l'erreur est rapportée.
+    const partial = await fetchGa4Pages({ keyJson, property: '444444', siteUrl: 'https://www.exemple.fr/', api: base + '/data', admin: base + '/admin' });
+    assert.deepEqual(partial.rows, [{ host: 'www.exemple.fr', path: '/a', sessions: 4, views: 5, users: 3, engaged: 2 }]);
+    assert.equal(partial.ai, false);
+    assert.match(partial.aiError, /Incompatible dimensions/);
     assert.equal((new Date(r.end) - new Date(r.start)) / 864e5, 29);
     await assert.rejects(fetchGa4Pages({ keyJson, property: '999999999', siteUrl: 'https://www.exemple.fr/', api: base + '/data', admin: base + '/admin' }), /sufficient permissions.*arachnide@projet/);
     await assert.rejects(fetchGa4Pages({ keyJson, property: 'G-XYZ', siteUrl: 'https://www.exemple.fr/', api: base + '/data', admin: base + '/admin' }), /not a GA4 property ID/);

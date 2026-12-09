@@ -1248,10 +1248,12 @@ export class Crawler extends EventEmitter {
     this.setPhase('ga4');
     try {
       if (o.ga4Csv) {
-        this.ga4 = { source: 'csv', rows: parseGa4Csv(o.ga4Csv) };
+        const rows = parseGa4Csv(o.ga4Csv);
+        this.ga4 = { source: 'csv', rows, ai: rows.some((r) => r.ai != null) };
       } else {
         const r = await fetchGa4Pages({ keyJson: await readGscKey(o.ga4KeyFile), property: o.ga4Property, siteUrl: this.finalStart || this.startUrl, days: o.ga4Days || 90, fetch: o.googleFetch, api: o.ga4Api, admin: o.ga4Admin });
-        this.ga4 = { source: 'api', property: r.property, start: r.start, end: r.end, rows: r.rows };
+        this.ga4 = { source: 'api', property: r.property, start: r.start, end: r.end, rows: r.rows, ai: r.ai };
+        if (r.aiError) this.warn('warn.ga4AiFailed', { error: r.aiError });
       }
     } catch (e) {
       this.warn('warn.ga4Failed', { error: e.message });

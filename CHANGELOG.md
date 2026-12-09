@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+### Visits sent by AI assistants, page by page (Google Analytics 4)
+Which pages do ChatGPT, Claude, Perplexity or Gemini actually send readers to? With GA4 connected, Arachnide now answers per page.
+- **Twelve assistants recognised** from the GA4 session source (referring domain or `utm_source`): ChatGPT, Claude, Perplexity, Gemini, Copilot, Le Chat (Mistral), DeepSeek, Grok, Meta AI, You.com, Phind, Poe (`public/shared/ai-sources.js`). Human visits, not the AI crawlers of the log analysis.
+- **API**: a second report filtered on the session source, automatic. If Google refuses it, a warning (`warn.ga4AiFailed`) and the sessions per page are kept.
+- **CSV**: add the secondary dimension *Session source* (or *Session source / medium*) to the *Pages and screens* export. Without the column, nothing changes.
+- **Interface**: columns *AI visits* and *AI assistants* and filter *With AI visits* in the *Google Analytics* tab; total and breakdown per assistant at the top of the tab (`meta.ga4.ai` in the crawl data); column in the pages CSV; `ai_sessions` sort and `ai_sources` for AI agents.
+
+### Pages to prune: one verdict per page
+A new tab, shown as soon as Search Console or Google Analytics 4 data is loaded: **Keep**, **Improve**, **Redirect** or **Noindex or remove** for each indexable page, with the reason and the figures.
+- **Keep**: an audience, visits sent by AI assistants (a page with no Google traffic that ChatGPT quotes is kept), or a page linked from half of the site (menu, footer: contact, legal notice).
+- **Improve**: impressions without clicks, a little traffic, or traffic with a low engagement rate.
+- **Redirect**: no audience and a stronger page on the same topic — a near-duplicate first, otherwise the same main keyword. The target is suggested; never the home page, never a page that is itself without audience.
+- **Noindex or remove**: no audience and no equivalent.
+- **Candidates, not decisions**: nothing is added to the issues, the score or the fixes. The help text reminds to check recent, seasonal and utility pages.
+- Verdict and suggested target in the pages CSV; `pruning` filter and counts for AI agents. Thresholds in `public/shared/prune.js`. Documentation in `docs/GOOGLE-AND-SCHEDULES.md`.
+- 30 keys in the six languages.
+- **Tests**: source classification and false positives, CSV by source, API report and its failure, verdicts, redirect targets, a real crawl with both sources, no view without audience data.
+
 ### Two new directive-conflict checks, Google Ads parameters (contribution by @Chryzalide, #32)
 - **`noindex-canonical-conflict`** (warning, directives): pages that combine `noindex` (meta robots or `X-Robots-Tag`) with a canonical pointing to another URL — two contradictory signals.
 - **`robots-blocked-noindex`** (warning, directives): pages disallowed in `robots.txt` that also send `noindex`; search engines cannot crawl them to read the directive. Detected when crawling with `--robots report`.

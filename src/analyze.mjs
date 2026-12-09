@@ -9,6 +9,8 @@ import { imageFormat } from './parse.mjs';
 import { applySegments } from '../public/shared/segments.js';
 import { csr, uniqueCounts, pageRankCsr, FLAG } from './graph.mjs';
 import { linksBlock } from '../public/shared/ndjson.js';
+import { addAiBy } from '../public/shared/ai-sources.js';
+import { applyPrune } from '../public/shared/prune.js';
 
 export const THRESHOLDS = {
   titleMaxPx: 580,
@@ -452,6 +454,9 @@ export function analyze(crawler) {
       if (!byBare.has(bare) || (p.isHtml && p.status === 200 && !(byBare.get(bare).isHtml && byBare.get(bare).status === 200))) byBare.set(bare, p);
     }
     const merged = new Map();
+    const withAi = !!crawler.ga4.ai; // la source de la session est connue : visites venues des assistants IA
+    const aiTotals = {};
+    let aiSessions = 0;
     let sessions = 0;
     let rowsOnSite = 0;
     for (const r of crawler.ga4.rows) {
@@ -474,16 +479,32 @@ export function analyze(crawler) {
       cur.views += r.views || 0;
       cur.users += r.users || 0;
       cur.engaged += r.engaged || 0;
+      if (withAi && r.ai) {
+        cur.ai = (cur.ai || 0) + r.ai;
+        cur.aiBy = addAiBy(cur.aiBy || {}, r.aiBy);
+        aiSessions += r.ai;
+        addAiBy(aiTotals, r.aiBy);
+      }
       merged.set(key, cur);
     }
+    let aiPages = 0;
     for (const m of merged.values()) {
       const data = { sessions: m.sessions, views: m.views, users: m.users, engaged: m.engaged };
+      if (withAi) {
+        data.ai = m.ai || 0;
+        if (m.ai) {
+          data.aiBy = m.aiBy;
+          aiPages++;
+        }
+      }
       if (m.page) m.page.ga4 = data;
       else ga4Only.push({ url: m.url, ...data });
     }
-    for (const p of pages) if (p.isHtml && p.status === 200 && !p.ga4) p.ga4 = { sessions: 0, views: 0, users: 0, engaged: 0 };
+    for (const p of pages) if (p.isHtml && p.status === 200 && !p.ga4) p.ga4 = { sessions: 0, views: 0, users: 0, engaged: 0, ...(withAi ? { ai: 0 } : {}) };
     ga4Only.sort((a, b) => b.sessions - a.sessions || b.views - a.views);
     ga4Meta = { source: crawler.ga4.source, property: crawler.ga4.property, start: crawler.ga4.start, end: crawler.ga4.end, rows: rowsOnSite, sessions, matched: merged.size - ga4Only.length, orphans: ga4Only.length };
+    // Visites venues des assistants IA : total, nombre de pages et répartition par assistant (du plus au moins fréquent).
+    if (withAi) ga4Meta.ai = { sessions: aiSessions, pages: aiPages, by: Object.fromEntries(Object.entries(aiTotals).sort((a, b) => b[1] - a[1])) };
   }
   let psiMeta = null;
   if (crawler.psi?.size) {
@@ -774,6 +795,9 @@ export function analyze(crawler) {
   const linksOut = linksBlock({ urls: urls.values, anchors: crawler.anchors.values, ...links.columns() });
   for (const p of pages) delete p.simhash;
 
+  // Pages à élaguer : verdict par page indexable (garder, améliorer, rediriger, noindex) dès qu'une source d'audience
+  // est connue. Rien n'est ajouté aux problèmes ni au score : ce sont des candidates à examiner.
+  const pruneMeta = applyPrune({ pages: indexableHtml, gsc: gscMeta, ga4: ga4Meta, start: [start, crawler.finalStart], htmlPages: html200.length, nearDuplicates: nearDup, cannibalization: cannibal, thinWords: T.thinWords });
   const result = {
     version: 2,
     meta: {
@@ -789,6 +813,7 @@ export function analyze(crawler) {
       options: { ...crawler.opts, urls: crawler.listUrls ? crawler.listUrls.length : undefined, sitemapPrevious: crawler.opts.sitemapPrevious ? crawler.opts.sitemapPrevious.length : undefined, httpPass: crawler.opts.httpPass ? '••••' : '', customHeaders: crawler.opts.customHeaders ? '••••' : '', psiKey: crawler.opts.psiKey ? '••••' : '', gscCsv: crawler.opts.gscCsv ? true : undefined, ga4Csv: crawler.opts.ga4Csv ? true : undefined, googleFetch: undefined },
       gsc: gscMeta,
       ga4: ga4Meta,
+      prune: pruneMeta || undefined,
       psi: psiMeta,
       robotsTxt: crawler.robotsTxt,
       llmsTxt: crawler.llmsTxt,

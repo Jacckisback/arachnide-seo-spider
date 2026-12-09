@@ -12,6 +12,7 @@ import { createMap, paletteOf } from './viz.js';
 import { LazySet, buildModel } from './map-model.js';
 import { remember as rememberPositions, clearLayoutCache } from './map-layout.js';
 import { readNdjson } from './shared/ndjson.js';
+import { aiSourceName } from './shared/ai-sources.js';
 import { initLogs, renderLogsHead, logsCardHtml, wireLogsCard } from './logs.js';
 import { initListOptions, listCrawlOptions, sitemapChangesCardHtml, wireSitemapChangesCard, sitemapChangesHeadHtml, decisionChip, ACTION_DECISIONS } from './smdiff.js';
 import { makeScene, treeOf, matchPages, matchIds, isolateSet, searchPages, nodeIdForUrl, ancestorsOf, legendItems, activeFilters, DEFAULT_FILTERS, folderOptions, pathTo, pathClicks, descendants, COLORS as MAP_COLORS } from './map-view.js';
@@ -161,6 +162,19 @@ function pxCell(px, max) {
   return `<span class="meter ${px > max ? 'over' : ''}"><i style="width:${pct}%"></i></span> ${num(px)}`;
 }
 
+// Visites venues des assistants IA (GA4) et verdict « pages à élaguer ».
+const aiSourcesText = (r) => Object.entries(r.ga4?.aiBy || {}).sort((a, b) => b[1] - a[1]).map(([id, n]) => `${aiSourceName(id)} ${num(n)}`).join(' · ');
+const engagementPct = (r) => (r.ga4?.sessions ? Math.round((100 * (r.ga4.engaged || 0)) / r.ga4.sessions) : 0);
+const pruneReason = (r) => t('prune.r.' + r.prune.reason, { clicks: r.gsc?.clicks || 0, impressions: r.gsc?.impressions || 0, sessions: r.ga4?.sessions || 0, ai: r.ga4?.ai || 0, rate: engagementPct(r) });
+// Aide de l'onglet Google Analytics, suivie du total des visites venues des IA quand la source est connue.
+function ga4Help(R) {
+  const ai = R?.meta?.ga4?.ai;
+  if (!ai) return t('help.ga4');
+  const list = Object.entries(ai.by).map(([id, n]) => `${aiSourceName(id)} ${num(n)}`).join(', ');
+  return t('help.ga4') + ' ' + (ai.sessions ? t('ga4.aiSummary', { n: ai.sessions, pages: ai.pages, list }) : t('ga4.aiNone'));
+}
+const PRUNE_CHIP = { noindex: 'error', redirect: 'warning', improve: 'notice', keep: 'ok' };
+
 /* ---------- Onglets ---------- */
 const TABS = [
   { group: 'grp.overview' },
@@ -235,9 +249,12 @@ const TABS = [
   { id: 'gsc', icon: 'search', show: (R) => !!R.meta.gsc, rows: (R) => [...html200(R), ...(R.gscOnly || []).map((r) => ({ ...r, gsc: r, gscOnly: true }))],
     cols: [C.url, { k: 'clicks', l: 'col.clicks', num: true, v: (r) => r.gsc?.clicks ?? '' }, { k: 'impressions', l: 'col.impressions', num: true, v: (r) => r.gsc?.impressions ?? '' }, { k: 'ctr', l: 'col.ctr', num: true, v: (r) => (r.gsc ? +(r.gsc.ctr * 100).toFixed(2) : ''), html: (r) => (r.gsc ? `${dec(r.gsc.ctr * 100, 1)} %` : '') }, { k: 'position', l: 'col.position', num: true, v: (r) => r.gsc?.position ?? '' }, { k: 'inCrawl', l: 'col.inCrawl', v: (r) => (r.gscOnly ? t('ui.no') : t('ui.yes')), html: (r) => (r.gscOnly ? `<span class="chip warning">${t('ui.no')}</span>` : t('ui.yes')) }, { ...C.indexability, html: (r) => (r.gscOnly ? '' : C.indexability.html(r)) }, C.linkScore],
     filters: { all: () => true, withClicks: (r) => r.gsc?.clicks > 0, gscOrphans: (r) => r.gscOnly, noImpressions: (r) => !r.gscOnly && r.indexable && !r.gsc?.impressions, lowCtr: (r) => r.gsc?.impressions >= 100 && r.gsc.position <= 10 && r.gsc.ctr < 0.02, nonIndexableTraffic: (r) => !r.gscOnly && !r.indexable && r.gsc?.clicks > 0 } },
-  { id: 'ga4', icon: 'trend', show: (R) => !!R.meta.ga4, rows: (R) => [...html200(R), ...R.pages.filter((p) => p.ga4?.sessions > 0 && !(p.isHtml && p.status === 200)), ...(R.ga4Only || []).map((r) => ({ ...r, ga4: r, ga4Only: true }))],
-    cols: [C.url, { k: 'sessions', l: 'col.sessions', num: true, v: (r) => r.ga4?.sessions ?? '' }, { k: 'views', l: 'col.views', num: true, v: (r) => r.ga4?.views ?? '' }, { k: 'users', l: 'col.users', num: true, v: (r) => r.ga4?.users ?? '' }, { k: 'engagement', l: 'col.engagementRate', num: true, v: (r) => (r.ga4?.sessions ? Math.round((100 * (r.ga4.engaged || 0)) / r.ga4.sessions) : ''), html: (r) => (r.ga4?.sessions ? `${num(Math.round((100 * (r.ga4.engaged || 0)) / r.ga4.sessions))} %` : '') }, { k: 'inCrawl', l: 'col.inCrawl', v: (r) => (r.ga4Only ? t('ui.no') : t('ui.yes')), html: (r) => (r.ga4Only ? `<span class="chip warning">${t('ui.no')}</span>` : t('ui.yes')) }, { k: 'uniqueInlinks', l: 'col.inlinks', num: true, v: (r) => (r.ga4Only ? '' : r.uniqueInlinks ?? 0) }, { ...C.status, html: (r) => (r.ga4Only ? '' : C.status.html(r)) }, { ...C.indexability, html: (r) => (r.ga4Only ? '' : C.indexability.html(r)) }],
-    filters: { all: () => true, withSessions: (r) => r.ga4?.sessions > 0, ga4Orphans: (r) => r.ga4?.sessions > 0 && (r.ga4Only || (!r.uniqueInlinks && r.depth !== 0)), noSessions: (r) => !r.ga4Only && r.indexable && !r.ga4?.sessions, errorTraffic: (r) => !r.ga4Only && r.status >= 400 && r.ga4?.sessions > 0, nonIndexableTraffic: (r) => !r.ga4Only && r.isHtml && !r.indexable && r.ga4?.sessions > 0 } },
+  { id: 'ga4', icon: 'trend', show: (R) => !!R.meta.ga4, help: ga4Help, rows: (R) => [...html200(R), ...R.pages.filter((p) => p.ga4?.sessions > 0 && !(p.isHtml && p.status === 200)), ...(R.ga4Only || []).map((r) => ({ ...r, ga4: r, ga4Only: true }))],
+    cols: [C.url, { k: 'sessions', l: 'col.sessions', num: true, v: (r) => r.ga4?.sessions ?? '' }, { k: 'views', l: 'col.views', num: true, v: (r) => r.ga4?.views ?? '' }, { k: 'users', l: 'col.users', num: true, v: (r) => r.ga4?.users ?? '' }, { k: 'engagement', l: 'col.engagementRate', num: true, v: (r) => (r.ga4?.sessions ? Math.round((100 * (r.ga4.engaged || 0)) / r.ga4.sessions) : ''), html: (r) => (r.ga4?.sessions ? `${num(Math.round((100 * (r.ga4.engaged || 0)) / r.ga4.sessions))} %` : '') }, { k: 'aiSessions', l: 'col.aiSessions', num: true, v: (r) => r.ga4?.ai ?? '' }, { k: 'aiSources', l: 'col.aiSources', cls: 'trunc', v: aiSourcesText }, { k: 'inCrawl', l: 'col.inCrawl', v: (r) => (r.ga4Only ? t('ui.no') : t('ui.yes')), html: (r) => (r.ga4Only ? `<span class="chip warning">${t('ui.no')}</span>` : t('ui.yes')) }, { k: 'uniqueInlinks', l: 'col.inlinks', num: true, v: (r) => (r.ga4Only ? '' : r.uniqueInlinks ?? 0) }, { ...C.status, html: (r) => (r.ga4Only ? '' : C.status.html(r)) }, { ...C.indexability, html: (r) => (r.ga4Only ? '' : C.indexability.html(r)) }],
+    filters: { all: () => true, withSessions: (r) => r.ga4?.sessions > 0, aiTraffic: (r) => r.ga4?.ai > 0, ga4Orphans: (r) => r.ga4?.sessions > 0 && (r.ga4Only || (!r.uniqueInlinks && r.depth !== 0)), noSessions: (r) => !r.ga4Only && r.indexable && !r.ga4?.sessions, errorTraffic: (r) => !r.ga4Only && r.status >= 400 && r.ga4?.sessions > 0, nonIndexableTraffic: (r) => !r.ga4Only && r.isHtml && !r.indexable && r.ga4?.sessions > 0 } },
+  { id: 'prune', icon: 'target', show: (R) => !!R.meta.prune, rows: (R) => R.pages.filter((p) => p.prune),
+    cols: [C.url, { k: 'verdict', l: 'col.verdict', v: (r) => t('prune.v.' + r.prune.verdict), html: (r) => `<span class="chip ${PRUNE_CHIP[r.prune.verdict]}">${esc(t('prune.v.' + r.prune.verdict))}</span>` }, { k: 'reason', l: 'col.reason', cls: 'wrap', v: pruneReason }, { k: 'clicks', l: 'col.clicks', num: true, v: (r) => r.gsc?.clicks ?? '' }, { k: 'impressions', l: 'col.impressions', num: true, v: (r) => r.gsc?.impressions ?? '' }, { k: 'position', l: 'col.position', num: true, v: (r) => r.gsc?.position ?? '' }, { k: 'sessions', l: 'col.sessions', num: true, v: (r) => r.ga4?.sessions ?? '' }, { k: 'aiSessions', l: 'col.aiSessions', num: true, v: (r) => r.ga4?.ai ?? '' }, C.words, C.inlinks, { k: 'target', l: 'col.suggestedTarget', cls: 'trunc', v: (r) => r.prune.target || '', html: (r) => (r.prune.target ? urlCell(r.prune.target) : '') }],
+    filters: { prCandidates: (r) => r.prune.verdict === 'noindex' || r.prune.verdict === 'redirect', prNoindex: (r) => r.prune.verdict === 'noindex', prRedirect: (r) => r.prune.verdict === 'redirect', prImprove: (r) => r.prune.verdict === 'improve', prKeep: (r) => r.prune.verdict === 'keep', all: () => true } },
   { id: 'cwv', icon: 'bolt', show: (R) => !!R.meta.psi, rows: (R) => html200(R).filter((p) => p.psi),
     cols: [C.url, { k: 'psiScore', l: 'col.psiScore', num: true, v: (r) => r.psi.score ?? '', html: (r) => scoreCell(r.psi.score) }, ...['lcp', 'inp', 'cls', 'fcp', 'ttfb'].map((m) => ({ k: 'f_' + m, l: 'col.' + m, num: true, v: (r) => r.psi.field?.[m]?.p75 ?? '', html: (r) => cwvCell(r.psi.field?.[m], m) })), { k: 'fieldSrc', l: 'col.fieldData', v: (r) => (r.psi.field ? t('ui.yes') : t('cwv.noField')) }, { k: 'labLcp', l: 'col.labLcp', num: true, v: (r) => (r.psi.lab?.lcp ? Math.round(r.psi.lab.lcp) : ''), html: (r) => (r.psi.lab?.lcp ? `${dec(r.psi.lab.lcp / 1000, 1)} s` : '') }, { k: 'tbt', l: 'col.tbt', num: true, v: (r) => (r.psi.lab?.tbt != null ? Math.round(r.psi.lab.tbt) : '') }],
     filters: { all: () => true, poor: (p) => ['lcp', 'inp', 'cls'].some((k) => p.psi.field?.[k]?.cat === 'poor'), needsImprovement: (p) => ['lcp', 'inp', 'cls'].some((k) => p.psi.field?.[k]?.cat === 'ni'), good: (p) => p.psi.field && ['lcp', 'inp', 'cls'].every((k) => !p.psi.field[k] || p.psi.field[k].cat === 'good'), noField: (p) => !p.psi.field } },
@@ -439,7 +456,7 @@ function renderTable(view, tab, allRows, opts = {}) {
   const slice = rows.slice(state.page * PAGE_SIZE, (state.page + 1) * PAGE_SIZE);
   const rowKey = (r) => r.url || r.from || r.a || r.src;
   const title = opts.title ?? t('tab.' + tab.id);
-  const help = opts.help ?? (t.has('help.' + tab.id) ? t('help.' + tab.id) : '');
+  const help = opts.help ?? (tab.help ? tab.help(state.R) : t.has('help.' + tab.id) ? t('help.' + tab.id) : '');
 
   view.innerHTML = `
     <div class="toolbar">
@@ -582,7 +599,7 @@ function openIssue(id) {
 /* ---------- Segments ---------- */
 // Le crawl complet garde p.segment sur chaque page ; state.R est sa découpe sur le segment actif, si bien que
 // tous les onglets, le plan d'action, le rapport et les exports suivent le filtre sans code particulier.
-const SEG_COL_TABS = new Set(['internal', 'codes', 'urls', 'titles', 'desc', 'h1', 'h2', 'content', 'canonicals', 'directives', 'schema', 'perf', 'security', 'linking', 'sitemap', 'gsc', 'ga4', 'cwv', 'javascript', 'hreflang', 'extraction', 'search']);
+const SEG_COL_TABS = new Set(['internal', 'codes', 'urls', 'titles', 'desc', 'h1', 'h2', 'content', 'canonicals', 'directives', 'schema', 'perf', 'security', 'linking', 'sitemap', 'gsc', 'ga4', 'prune', 'cwv', 'javascript', 'hreflang', 'extraction', 'search']);
 const segX = () => ({ t, esc, icon, num });
 const segDefs = () => state.full?.meta?.segments || [];
 const segLabel = (id) => (!id ? '' : id === NONE ? t('seg.none') : segDefs().find((s) => s.id === id)?.name || id);

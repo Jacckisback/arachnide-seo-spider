@@ -48,6 +48,32 @@ The four new issues:
 
 Command line: `--gsc-key ~/arachnide-gsc.json` or `--gsc-csv Pages.csv`, plus `--psi 20`. With Claude (MCP), use the `psi_pages`, `gsc_key_file` and `gsc_csv_path` parameters of `arachnide_crawl`.
 
+## Visits sent by AI assistants (Google Analytics 4)
+
+When Google Analytics 4 is connected, Arachnide also reads the **sessions that come from AI assistants**, page by page: ChatGPT, Claude, Perplexity, Gemini, Copilot, Le Chat (Mistral), DeepSeek, Grok, Meta AI, You.com, Phind and Poe. These are human visits that arrived through a link quoted in an answer, recognised from the GA4 *session source* (the referring domain, or `utm_source`). They are not the AI crawlers, which are measured in the [server logs](LOGS.md).
+
+- **API (service account)**: nothing to configure. A second report, filtered on the session source, runs after the sessions-per-page report. If Google refuses it, a warning is shown and the sessions per page are kept.
+- **CSV export**: in *Reports → Engagement → Pages and screens*, add the secondary dimension **Session source** (or *Session source / medium*) before exporting. Without that column the file is imported as before, and AI visits are simply not shown.
+
+Where to see them: the *Google Analytics* tab has two new columns (*AI visits*, *AI assistants*) and the filter *With AI visits*; the top of the tab gives the total and the breakdown per assistant; the pages CSV gets a column; AI agents can sort pages by `ai_sessions`.
+
+## Pages to prune
+
+With Search Console or Google Analytics 4 data (ideally both), the tab *Pages to prune* gives **one verdict per indexable page**, the home page excepted:
+
+| Verdict | When |
+|---|---|
+| **Keep** | The page has an audience (10 clicks or 30 sessions over the period), **AI assistants send visitors to it**, or it is linked from at least half of the site (menu, footer). |
+| **Improve** | Google shows it (50 impressions or more) or a few people come, but it earns few clicks; or it has traffic but fewer than 30 % of engaged sessions. |
+| **Redirect** | No audience, and a stronger page covers the same topic (a near-duplicate first, otherwise a page with the same main keyword). The suggested target is given; the home page is never suggested. |
+| **Noindex or remove** | No audience (no clicks, fewer than 50 impressions, fewer than 5 sessions) and no equivalent page. |
+
+Each row says why, with the figures used. The thresholds are in `public/shared/prune.js`.
+
+These are **candidates to review, not decisions**. Nothing is added to the issues or to the score, and nothing is applied to the site. Before acting, check the pages a crawl cannot judge: recently published pages (no traffic yet), seasonal pages, and pages that are useful without search traffic. With only one source connected, the other one is ignored: a page with no clicks in Search Console may still be visited from emails or social networks, which only Google Analytics shows.
+
+AI agents can list them: `pruning: "noindex" | "redirect" | "improve" | "keep"` on the pages tool, and the counts in the crawl overview.
+
 ## Scheduled crawls & email alerts
 
 Click the **calendar** button in the header, then *Schedule a crawl*.
