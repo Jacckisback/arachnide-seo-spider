@@ -1747,7 +1747,8 @@ async function loadResult(R, { file = null } = {}) {
   state.compare = null;
   $('#exportJsonBtn').disabled = false;
   $('#reportBtn').disabled = false;
-  $('#urlInput').value = R.meta.mode === 'list' ? '' : R.meta.startUrl;
+  // Site local : le fichier de départ ; l'adresse 127.0.0.1 qui l'a servi est fermée à la fin du crawl.
+  $('#urlInput').value = R.meta.mode === 'list' ? '' : R.meta.localStart || R.meta.startUrl;
   updateTopbar();
   const saved = store.get('tab');
   state.tab = saved && TAB_BY_ID[saved] && (!TAB_BY_ID[saved].show || TAB_BY_ID[saved].show(R)) ? saved : 'dashboard';
@@ -2097,7 +2098,7 @@ function updateTopbar() {
   st.innerHTML = kind === 'running' ? '<span class="spin"></span>' : kind === 'partial' ? icon('alert') : kind === 'done' ? icon('check') : '';
   st.title = kind ? t('status.' + kind) : '';
   st.setAttribute('aria-label', st.title);
-  const same = R && R.meta.mode !== 'list' && $('#urlInput').value.trim().replace(/\/$/, '') === String(R.meta.startUrl).replace(/\/$/, '');
+  const same = R && R.meta.mode !== 'list' && $('#urlInput').value.trim().replace(/\/$/, '') === String(R.meta.localStart || R.meta.startUrl).replace(/\/$/, '');
   $('#startLbl').textContent = t(same ? 'ui.recrawl' : 'ui.crawl');
 }
 $('#urlInput').addEventListener('input', () => updateTopbar());

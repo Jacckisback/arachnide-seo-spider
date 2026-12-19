@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+### Crawl a site saved on your computer (macOS, Windows, Linux)
+Audit a static export, an unzipped preview or a mock-up before it goes online, without installing a web server. Guide: `docs/LOCAL-SITES.md` (and `.fr.md`).
+- **Input**: the start page as a plain path (`/Users/…`, `/home/…`, `C:\…`, `\\server\share\…`, `~/…`, `./…`) or a `file://` URL, encoded (`%C3%A9`, `%20`) or not; a folder opens its `index.html`. Accents are matched in both Unicode forms (macOS).
+- **How**: the folder is served read-only on `127.0.0.1` for the duration of the crawl (`src/local-site.mjs`), so every check, JavaScript rendering included, applies unchanged and a missing file is a real 404. The port is derived from the folder: the same folder keeps the same URLs, so crawls compare and resume. `meta.localRoot` and `meta.localStart` are saved with the crawl; re-crawling from the app starts again from the file.
+- **Scope**: the folder of the start page and its subfolders, never above it. Links that climb out (`../`, `%2e%2e`, `..%5c`), symbolic links that lead out and `file://` links in the pages are never served or followed.
+- **Not reported for a local site**: `no-https`, `no-hsts`, `no-compression` (they depend on the hosting).
+- **Security**: local paths are accepted from the command line, the local MCP server (stdio) and the app when the request comes from the loopback address and passes `isTrustedRequest`. Refused from another computer, from a cross-site request, from the AI agent HTTP gateway (even with a valid token) and from scheduled crawls (`toast.localForbidden`).
+- **Errors**: `toast.localNotFound`, `toast.localPortBusy`; warning `warn.localSite`. 4 keys in the six languages.
+
+### Follow nofollow links (option)
+Previews and staging sites are often in `noindex, nofollow`: only the start page was crawled. New option **Follow nofollow links** (Settings › Include / exclude), `--follow-nofollow` on the CLI, `follow_nofollow` for AI agents: links are followed despite meta robots, `X-Robots-Tag` and `rel="nofollow"`. Off by default. Directives are still reported; warning `warn.followNofollow`. 3 keys in the six languages.
+
+### Tests
+`test/local-site.test.mjs`: path forms and encodings, folder confinement (`../`, encoded climbs, symbolic links, NUL byte, raw HTTP request), file names with `#`, `%`, `+`, spaces and accents, root-relative links, nofollow on and off, checks skipped for local sites, shared server and busy port, resume from the journal and vanished folder, option injection, and the app end to end (local interface accepted; cross-site request, other origin and AI agent gateway refused). A new CI job runs them on Ubuntu, macOS and Windows.
+
 ## 3.26.0 — 2026-12-09
 
 ### Visits sent by AI assistants, page by page (Google Analytics 4)

@@ -3,7 +3,7 @@ import { USER_AGENTS } from './crawler.mjs';
 import { normalizeSegments } from '../public/shared/segments.js';
 
 const NUMBERS = ['maxPages', 'maxDepth', 'concurrency', 'delayMs', 'timeoutMs', 'limitPerDepth', 'maxFolderDepth', 'maxQueryParams', 'maxRedirects', 'maxUrlLength', 'maxLinksPerPage', 'maxPageSizeKb', 'maxUrlPerSec', 'psiMax', 'gscDays', 'ga4Days'];
-const BOOLS = ['crawlSubdomains', 'stayInFolder', 'ignoreQuery', 'useSitemaps', 'crawlCanonicals', 'checkExternal', 'checkImages', 'render', 'normalizeParams'];
+const BOOLS = ['crawlSubdomains', 'stayInFolder', 'followNofollow', 'ignoreQuery', 'useSitemaps', 'crawlCanonicals', 'checkExternal', 'checkImages', 'render', 'normalizeParams'];
 const STRINGS = ['include', 'exclude', 'search', 'acceptLanguage', 'customRobots', 'removeParams', 'httpUser', 'httpPass', 'customHeaders', 'psiKey', 'gscKeyFile', 'gscProperty', 'gscCsv', 'ga4KeyFile', 'ga4Property', 'ga4Csv', 'sitemapUrl'];
 
 const bad = (key, detail) => Object.assign(new Error(`Invalid option: ${detail}`), { status: 400, key });

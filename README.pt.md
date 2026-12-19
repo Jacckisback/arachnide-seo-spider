@@ -33,6 +33,10 @@ Não há conta nem nuvem, e os seus dados ficam no seu computador. Testado num s
   <img src="docs/screenshots/dashboard.png" alt="Visão geral: pontuação de saúde SEO em quatro anéis (técnico, conteúdo, ligação interna, desempenho), prioridades, indicadores-chave e pontos fortes" width="100%">
 </p>
 
+## 💻 Novidade: rastrear um site guardado no seu computador
+
+Audite um site **antes de o publicar**: exportação estática, pré-visualização descomprimida, maquete. Escreva o caminho da página inicial no campo URL, em macOS, Windows ou Linux, como caminho simples (`/Users/alex/Downloads/Café du port (2)/Home.html`, `C:\Users\alex\Downloads\Café du port (2)\Home.html`) ou como URL `file://`, codificado ou não. O Arachnide serve a pasta em `127.0.0.1` durante o rastreio, só em leitura: todas as verificações se aplicam e um ficheiro em falta é um verdadeiro 404. O rastreio fica **dentro da pasta da página inicial**, nunca acima. HTTPS, HSTS e compressão, que dependem do alojamento, não são assinalados. Para uma pré-visualização em «noindex, nofollow», marque *Seguir links nofollow* (`--follow-nofollow`). Os caminhos locais só são aceites a partir deste computador: a aplicação aberta localmente, a linha de comandos e o servidor MCP local. Guia (em inglês): **[docs/LOCAL-SITES.md](docs/LOCAL-SITES.md)**.
+
 ## 🤖 Novidades da 3.26: as visitas enviadas pelos assistentes de IA, e as páginas para podar
 
 Para que páginas o ChatGPT, o Claude, o Perplexity ou o Gemini enviam realmente leitores? Com o **Google Analytics 4** ligado, o Arachnide mostra agora as **visitas enviadas pelos assistentes de IA, página a página** (doze assistentes reconhecidos; automático com a API, ou adicione a dimensão *Origem da sessão* à exportação CSV). E o novo separador **Páginas para podar** dá **um veredicto por página indexável** — *Manter*, *Melhorar*, *Redirecionar* ou *Noindex ou remover* — com base na Search Console e no GA4, com o motivo e um destino de redirecionamento quando uma página mais forte cobre o mesmo tema. Uma página para a qual um assistente de IA envia visitantes é mantida, mesmo sem tráfego do Google. São candidatas a rever: nada é adicionado à pontuação e nada é aplicado ao site. Também na 3.26: duas verificações de conflitos de diretivas (noindex + canonical, noindex + robots.txt) e Node.js 20 como mínimo. [Detalhes](docs/GOOGLE-AND-SCHEDULES.md) (em inglês).
@@ -382,6 +386,8 @@ Alterne entre **2D** e **3D**, colore por indexabilidade, problemas ou profundid
 
 ```bash
 node src/cli.mjs https://www.example.com --max 2000 --csv --report --lang pt
+node src/cli.mjs "$HOME/Downloads/Café du port (2)/Home.html" --follow-nofollow --report
+node src/cli.mjs "C:\Users\alex\Downloads\Café du port (2)\Home.html" --csv
 node src/cli.mjs https://www.example.com --render --ua googlebotMobile --report --client "ACME" --author "Your name"
 node src/cli.mjs --list urls.txt --lang de --csv
 node src/cli.mjs --sitemap https://www.example.com/sitemap.xml --extract "price=.price" --extract "sku=xpath://meta[@itemprop='sku']/@content" --csv

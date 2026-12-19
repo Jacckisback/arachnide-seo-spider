@@ -16,6 +16,7 @@ import { RegexRunner } from './regex-runner.mjs';
 import { normalizeUrl, compileParamPatterns } from './urlnorm.mjs';
 import { diffUrls } from './sitemap-diff.mjs';
 import { xpathExtract } from './xpath.mjs';
+import { isLocalInput, resolveLocalTarget, localUrlOf, localPortOf, acquireLocalServer, releaseLocalServer } from './local-site.mjs';
 
 export const VERSION = '3.26.0';
 
@@ -111,6 +112,9 @@ export const DEFAULT_OPTIONS = {
   include: '', // une regex par ligne : seules les URL qui correspondent à l'une d'elles sont crawlées
   exclude: '', // une regex par ligne : les URL qui correspondent à l'une d'elles ne sont pas crawlées
   stayInFolder: false, // ne pas sortir du dossier de l'URL de départ (https://x.fr/blog/ → seulement /blog/…)
+  // Suivre les liens malgré nofollow (meta robots, X-Robots-Tag, rel="nofollow") : préproduction ou aperçu local en
+  // « noindex, nofollow ». Les directives restent relevées et signalées ; seule la découverte des pages change.
+  followNofollow: false,
   maxExternal: 1000,
   maxImages: 2000,
   mode: 'spider', // 'spider' : suit les liens ; 'list' : crawle uniquement opts.urls
@@ -232,7 +236,18 @@ export class Crawler extends EventEmitter {
       startUrl = this.listUrls[0] || new URL(this.opts.sitemapUrl).origin + '/';
       this.opts.maxPages = Math.max(this.opts.maxPages, this.listUrls.length);
     }
+    // Site enregistré sur le disque (file://…, /home/…, C:\\…) : servi sur 127.0.0.1 pendant le crawl (src/local-site.mjs).
+    // Réservé aux appelants qui tournent sur la machine (CLI, MCP stdio, interface ouverte en local) : depuis la
+    // passerelle des agents HTTP, un chemin local permettrait de lire n'importe quel dossier de la machine.
+    if (this.opts.mode !== 'list' && isLocalInput(startUrl)) {
+      if (!this.opts.allowLocalFiles) throw Object.assign(new Error('Local files can only be crawled from this computer (CLI, local MCP server or local interface)'), { status: 403, key: 'toast.localForbidden', code: 'invalid' });
+      const { root, rel, file } = resolveLocalTarget(startUrl);
+      this.opts.localRoot = root;
+      this.opts.localStart = file; // ce que l'interface remet dans le champ URL pour relancer : l'adresse 127.0.0.1 ne vit que le temps du crawl
+      startUrl = localUrlOf(root, rel);
+    }
     this.startUrl = fix(startUrl);
+    if (this.opts.localRoot && new URL(this.startUrl).port !== String(localPortOf(this.opts.localRoot))) throw new Error(`Journal does not match the local folder ${this.opts.localRoot}`);
     if (options.respectRobots === false && !options.robotsMode) this.opts.robotsMode = 'ignore'; // compatibilité 2.0
     this.removeParamRes = compileParamPatterns(this.opts.removeParams);
     this.pathLimits = (this.opts.pathLimits || [])
@@ -730,8 +745,22 @@ export class Crawler extends EventEmitter {
   }
 
   async start() {
+    const root = this.opts.localRoot;
+    if (!root) return this.run();
+    if (!(await fs.stat(root).then((st) => st.isDirectory(), () => false))) throw Object.assign(new Error(`Local folder not found: ${root}`), { status: 400, key: 'toast.localNotFound', code: 'invalid' });
+    const port = await acquireLocalServer(root);
+    this.warn('warn.localSite', { root, url: `http://127.0.0.1:${port}/` });
+    try {
+      return await this.run();
+    } finally {
+      await releaseLocalServer(root);
+    }
+  }
+
+  async run() {
     this.startedAt = new Date().toISOString();
     this.setPhase('start');
+    if (this.opts.followNofollow) this.warn('warn.followNofollow');
     await this.resolveStart();
     await this.loadRobotsAndSitemaps();
     await this.startRenderer();
@@ -1154,7 +1183,7 @@ export class Crawler extends EventEmitter {
     rec.imagesLegacyOnly = images.filter((i) => i.formats.length && i.formats.every((f) => LEGACY_FORMATS.has(f))).length;
     rec.imageVariants = images.reduce((n, i) => n + i.variants.length, 0);
 
-    const followAll = !robotsFlags(rec.metaRobots, rec.xRobotsTag).nofollow;
+    const followAll = this.opts.followNofollow || !robotsFlags(rec.metaRobots, rec.xRobotsTag).nofollow;
     const follow = this.opts.mode !== 'list' && !replay; // en reprise, la file vient des lignes q du journal
     if (links.length > this.opts.maxLinksPerPage) {
       rec.linksTruncated = links.length;
@@ -1166,7 +1195,7 @@ export class Crawler extends EventEmitter {
       this.links.add({ from: item.url, to, anchor: l.anchor, nofollow: l.nofollow, internal, imageLink: l.imageLink, pos: l.pos, code: l.code });
       if (internal) {
         rec.internalOutlinks++;
-        if (follow && followAll && !l.nofollow) this.enqueue(to, item.depth + 1, 'link');
+        if (follow && followAll && (this.opts.followNofollow || !l.nofollow)) this.enqueue(to, item.depth + 1, 'link');
       } else {
         rec.externalOutlinks++;
         const ex = this.externals.get(to) || newExternal(to);

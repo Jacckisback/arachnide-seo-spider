@@ -518,7 +518,11 @@ export function analyze(crawler) {
 
   const issues = [];
   // impact : importance SEO ; effort : difficulté de correction (pour le plan d'action)
+  // Site local (src/local-site.mjs) : HTTPS, HSTS et compression dépendent de l'hébergement, pas des fichiers ; le
+  // serveur de 127.0.0.1 n'en a pas et les signaler accuserait le site d'un défaut qu'il n'a peut-être pas en ligne.
+  const notForLocal = crawler.opts.localRoot ? new Set(['no-https', 'no-hsts', 'no-compression']) : null;
   const add = (id, severity, category, impact, effort, items, params = {}) => {
+    if (notForLocal?.has(id)) return;
     if (items.length) issues.push({ id, severity, category, impact, effort, params, count: items.length, items });
   };
   // Liens : une ligne par paire page → cible, même si le lien apparaît plusieurs fois avec des ancres différentes
@@ -805,6 +809,8 @@ export function analyze(crawler) {
       startUrl: crawler.startUrl,
       finalStart: crawler.finalStart,
       origin: crawler.origin,
+      // Site local (src/local-site.mjs) : dossier servi sur 127.0.0.1, pour retrouver les fichiers derrière les URL.
+      ...(crawler.opts.localRoot ? { localRoot: crawler.opts.localRoot, localStart: crawler.opts.localStart } : {}),
       mode: crawler.opts.mode,
       startedAt: crawler.startedAt,
       finishedAt: crawler.finishedAt,

@@ -33,6 +33,10 @@ There is no account and no cloud, and your data stays on your machine. Tested on
   <img src="docs/screenshots/dashboard.png" alt="Overview: SEO health score with four rings (technical, content, internal linking, performance), priorities, key indicators and strengths" width="100%">
 </p>
 
+## 💻 New: crawl a site saved on your computer
+
+Audit a site **before it goes online**: a static export, an unzipped preview, a mock-up. Type the path of its start page in the URL field, on macOS, Windows or Linux, as a plain path (`/Users/alex/Downloads/Café du port (2)/Home.html`, `C:\Users\alex\Downloads\Café du port (2)\Home.html`) or as a `file://` URL, encoded or not. Arachnide serves the folder on `127.0.0.1` for the duration of the crawl, read-only, so every check applies and a missing file is a real 404. The crawl stays **inside the folder of the start page**, never above it. HTTPS, HSTS and compression, which depend on the hosting, are not reported. For a preview in “noindex, nofollow”, tick *Follow nofollow links* (`--follow-nofollow`). Local paths are accepted from this computer only: the app opened locally, the command line and the local MCP server. Guide: **[docs/LOCAL-SITES.md](docs/LOCAL-SITES.md)**.
+
 ## 🤖 New in 3.26: visits sent by AI assistants, and the pages to prune
 
 Which pages do ChatGPT, Claude, Perplexity or Gemini actually send readers to? With **Google Analytics 4** connected, Arachnide now shows the **visits sent by AI assistants, page by page** (twelve assistants recognised; automatic with the API, or add the *Session source* dimension to the CSV export). And the new **Pages to prune** tab gives **one verdict per indexable page** — *Keep*, *Improve*, *Redirect* or *Noindex or remove* — from Search Console and GA4 data, with the reason and a suggested redirect target when a stronger page covers the same topic. A page that an AI assistant sends visitors to is kept, even without Google traffic. These are candidates to review: nothing is added to the score and nothing is applied to the site. Also in 3.26: two directive-conflict checks (noindex + canonical, noindex + robots.txt) and Node.js 20 minimum. [Details](docs/GOOGLE-AND-SCHEDULES.md).
@@ -395,6 +399,8 @@ Switch between **2D** and **3D**, colour by indexability, issues or depth, choos
 
 ```bash
 node src/cli.mjs https://www.example.com --max 2000 --csv --report --lang en
+node src/cli.mjs "$HOME/Downloads/Café du port (2)/Home.html" --follow-nofollow --report
+node src/cli.mjs "C:\Users\alex\Downloads\Café du port (2)\Home.html" --csv
 node src/cli.mjs https://www.example.com --render --ua googlebotMobile --report --client "ACME" --author "Your name"
 node src/cli.mjs --list urls.txt --lang de --csv
 node src/cli.mjs --sitemap https://www.example.com/sitemap.xml --extract "price=.price" --extract "sku=xpath://meta[@itemprop='sku']/@content" --csv
