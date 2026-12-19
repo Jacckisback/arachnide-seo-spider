@@ -33,6 +33,7 @@ if ((!url && !flag('list') && !val('sitemap')) || flag('help')) {
   console.log(`Arachnide SEO Spider ${VERSION}
 
 Usage : node src/cli.mjs <url> [options]
+        node src/cli.mjs <local HTML file or folder> [options]   (file:///…, /home/…, C:\\…: see docs/LOCAL-SITES.md)
         node src/cli.mjs --list urls.txt [options]
 
   --max N             Max URLs (500)
@@ -87,6 +88,7 @@ Usage : node src/cli.mjs <url> [options]
   --include REGEX     Only crawl matching URLs (repeatable: one regex per flag)
   --exclude REGEX     Skip matching URLs (repeatable)
   --stay-in-folder    Do not crawl outside the start URL's folder (https://x.com/blog/ → /blog/… only)
+  --follow-nofollow   Follow links despite nofollow (meta robots, X-Robots-Tag, rel) — staging or local preview
   --search TEXT       Custom search in the source code (/regex/ supported)
   --segments FILE     Segments (JSON exported from the app, or [{ "name", "match", "rules": [{ "field", "op", "value" }] }]):
                       score, errors and averages per site section, a segment column in the CSV, a section in the report
@@ -124,6 +126,7 @@ const opts = toCrawlerOptions({
   include: vals('include').join('\n'),
   exclude: vals('exclude').join('\n'),
   stayInFolder: flag('stay-in-folder'),
+  followNofollow: flag('follow-nofollow'),
   search: val('search', ''),
   removeParams: val('remove-params', ''),
   httpUser,
@@ -203,7 +206,8 @@ if (val('resume')) {
   crawler = await Crawler.resume(path.resolve(val('resume')));
   crawler.on('resumed', (r) => console.log(`↻ ${t('cli.resumed', { n: r.pages, queued: r.queued })}`));
 } else {
-  crawler = new Crawler(url || '', opts);
+  // En ligne de commande, l'utilisateur est sur la machine : un chemin local (file://, /home/…, C:\\…) est accepté.
+  crawler = new Crawler(url || '', { ...opts, allowLocalFiles: true });
   if (!flag('no-journal')) {
     const stamp = new Date().toISOString().replace(/[:]/g, '-').replace(/\..+$/, '');
     await crawler.openJournal(path.join(outDir, '.en-cours', `${new URL(crawler.startUrl || 'http://list').hostname}_${stamp}.ndjson`)).catch((e) => console.warn(`⚠ journal: ${e.message}`));

@@ -33,6 +33,10 @@ Es gibt kein Konto und keine Cloud. Ihre Daten bleiben auf Ihrem Rechner. Getest
   <img src="docs/screenshots/dashboard.png" alt="Übersicht: SEO Health Score mit vier Ringen (Technik, Inhalt, Verlinkung, Performance), Prioritäten, Kennzahlen und Stärken" width="100%">
 </p>
 
+## 💻 Neu: eine auf Ihrem Computer gespeicherte Website crawlen
+
+Prüfen Sie eine Website **vor dem Livegang**: statischer Export, entpackte Vorschau, Entwurf. Geben Sie den Pfad der Startseite in das URL-Feld ein, unter macOS, Windows oder Linux, als einfachen Pfad (`/Users/alex/Downloads/Café du port (2)/Home.html`, `C:\Users\alex\Downloads\Café du port (2)\Home.html`) oder als `file://`-URL, kodiert oder nicht. Arachnide stellt den Ordner für die Dauer des Crawls schreibgeschützt unter `127.0.0.1` bereit: Alle Prüfungen greifen, und eine fehlende Datei ist ein echter 404. Der Crawl bleibt **im Ordner der Startseite**, nie darüber. HTTPS, HSTS und Komprimierung hängen vom Hosting ab und werden nicht gemeldet. Für eine Vorschau mit „noindex, nofollow“ aktivieren Sie *Nofollow-Links folgen* (`--follow-nofollow`). Lokale Pfade werden nur von diesem Computer aus akzeptiert: lokal geöffnete App, Kommandozeile und lokaler MCP-Server. Anleitung (Englisch): **[docs/LOCAL-SITES.md](docs/LOCAL-SITES.md)**.
+
 ## 🤖 Neu in 3.26: Besuche von KI-Assistenten und die Seiten zum Ausdünnen
 
 Auf welche Seiten schicken ChatGPT, Claude, Perplexity oder Gemini tatsächlich Leser? Mit verbundenem **Google Analytics 4** zeigt Arachnide jetzt die **Besuche, die KI-Assistenten schicken, Seite für Seite** (zwölf Assistenten erkannt; automatisch mit der API, oder fügen Sie dem CSV-Export die Dimension *Sitzungsquelle* hinzu). Und der neue Tab **Seiten zum Ausdünnen** gibt **ein Urteil pro indexierbarer Seite** — *Behalten*, *Verbessern*, *Weiterleiten* oder *Noindex oder entfernen* — auf Basis der Search Console und von GA4, mit Begründung und einem Weiterleitungsziel, wenn eine stärkere Seite dasselbe Thema abdeckt. Eine Seite, auf die ein KI-Assistent Besucher schickt, wird behalten, auch ohne Google-Traffic. Das sind Kandidaten zur Prüfung: Nichts fließt in den Score ein und nichts wird auf der Website geändert. Ebenfalls in 3.26: zwei Prüfungen auf Direktivenkonflikte (noindex + Canonical, noindex + robots.txt) und Node.js 20 als Minimum. [Details](docs/GOOGLE-AND-SCHEDULES.md) (auf Englisch).
@@ -382,6 +386,8 @@ Wechseln Sie zwischen **2D** und **3D**, färben Sie nach Indexierbarkeit, Probl
 
 ```bash
 node src/cli.mjs https://www.example.com --max 2000 --csv --report --lang de
+node src/cli.mjs "$HOME/Downloads/Café du port (2)/Home.html" --follow-nofollow --report
+node src/cli.mjs "C:\Users\alex\Downloads\Café du port (2)\Home.html" --csv
 node src/cli.mjs https://www.example.com --render --ua googlebotMobile --report --client "ACME" --author "Your name"
 node src/cli.mjs --list urls.txt --lang de --csv
 node src/cli.mjs --sitemap https://www.example.com/sitemap.xml --extract "price=.price" --extract "sku=xpath://meta[@itemprop='sku']/@content" --csv

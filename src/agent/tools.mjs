@@ -34,6 +34,7 @@ export const digestOf = (R) => ({ meta: R.meta, summary: R.summary, issues: R.is
 export function standaloneContext() {
   const jobs = new Map();
   return {
+    allowLocalFiles: true, // processus lancé sur la machine de l'utilisateur (stdio, tests)
     currentResult: () => null,
     async startCrawl(url, opts) {
       const id = 'job_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -133,15 +134,18 @@ export async function buildTools(ctx = standaloneContext(), { lang = process.env
     const file = await crawlFileOf(id);
     return file ? loadCrawl(file) : null;
   };
-  const crawlOptions = (a) => toCrawlerOptions({
+  // Chemin local (src/local-site.mjs) : seulement si l'hôte des outils tourne sur la machine (MCP stdio). La passerelle
+  // HTTP (/mcp, /api/agent) ne le permet pas : un agent distant lirait n'importe quel dossier de la machine.
+  const crawlOptions = (a) => ({ ...crawlOptionsOf(a), allowLocalFiles: !!ctx.allowLocalFiles });
+  const crawlOptionsOf = (a) => toCrawlerOptions({
     maxPages: a.max_pages, maxDepth: a.max_depth, render: a.render, checkImages: a.check_images, checkExternal: a.check_external, userAgent: a.user_agent, robotsMode: a.robots,
     mode: a.mode === 'list' || a.sitemap_url ? 'list' : undefined, urls: a.urls, sitemapUrl: a.sitemap_url || '',
     sitemapPreviousCrawl: a.sitemap_previous_crawl || '', sitemapPrevious: a.sitemap_previous_urls, sitemapChanges: a.sitemap_changes, followRedirects: a.follow_redirects,
-    include: a.include || '', exclude: a.exclude || '', stayInFolder: !!a.stay_in_folder, concurrency: a.concurrency, psiMax: a.psi_pages, psiStrategy: a.psi_strategy,
+    include: a.include || '', exclude: a.exclude || '', stayInFolder: !!a.stay_in_folder, followNofollow: !!a.follow_nofollow, concurrency: a.concurrency, psiMax: a.psi_pages, psiStrategy: a.psi_strategy,
     gscKeyFile: a.gsc_key_file || '', gscProperty: a.gsc_property || '', gscCsv: a.gsc_csv || '', ga4KeyFile: a.ga4_key_file || '', ga4Property: a.ga4_property || '', ga4Csv: a.ga4_csv || '', segments: a.segments,
   });
   const crawlShape = {
-    url: z.string().url().optional().describe('Start URL (usually the home page). Optional in list mode.'),
+    url: z.string().min(1).max(2048).optional().describe('Start URL (usually the home page). Optional in list mode. With the local (stdio) MCP server, also a site saved on disk: file:///…/index.html or an absolute path (/home/…, C:\\…), served from its folder and never above it.'),
     mode: z.enum(['spider', 'list']).default('spider').describe('spider: follow links from the start URL; list: crawl exactly the given urls (or the sitemap_url), without following links'),
     urls: z.array(z.string().url()).max(200000).optional().describe('List mode: the URLs to crawl'),
     sitemap_url: z.string().url().optional().describe('List mode: crawl exactly the URLs of this sitemap or sitemap index'),
@@ -159,6 +163,7 @@ export async function buildTools(ctx = standaloneContext(), { lang = process.env
     include: z.string().optional().describe('Only crawl URLs matching these regular expressions (one per line)'),
     exclude: z.string().optional().describe('Skip URLs matching these regular expressions (one per line), e.g. "/en/(.*)"'),
     stay_in_folder: z.boolean().default(false).describe('Do not leave the folder of the start URL (https://x.com/blog/ → only /blog/…)'),
+    follow_nofollow: z.boolean().default(false).describe('Follow links despite nofollow (meta robots, X-Robots-Tag, rel="nofollow"): for a staging site or a local preview in "noindex, nofollow". Directives are still reported.'),
     concurrency: z.number().int().min(1).max(20).default(5),
     psi_pages: z.number().int().min(0).max(200).default(0).describe('Run PageSpeed Insights (Lighthouse + Core Web Vitals field data) on the N most important pages. Uses env ARACHNIDE_PSI_KEY if set.'),
     psi_strategy: z.enum(['mobile', 'desktop']).default('mobile'),

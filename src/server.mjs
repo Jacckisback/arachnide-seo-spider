@@ -98,11 +98,17 @@ const jobs = new Map();
 let logAgg = null; // { R, agg }
 const pendingLogs = () => (logAgg && logAgg.R === lastResult ? logAgg.agg : null);
 const logStats = (agg) => ({ files: agg.files, format: agg.format, lines: agg.lines, parsed: agg.parsed, skipped: agg.skipped, events: agg.totals.events, bots: agg.totals.bots, human: agg.totals.human, urls: agg.urls.size, otherHost: agg.totals.otherHost, period: agg.period.end >= agg.period.start ? { start: new Date(agg.period.start).toISOString(), end: new Date(agg.period.end).toISOString() } : null });
-async function startCrawl(body) {
+// Un chemin local (src/local-site.mjs) n'est accepté que d'une requête faite depuis cette machine, par l'interface
+// elle-même : adresse de bouclage (l'en-tête Host se falsifie, pas l'adresse de la connexion) et isTrustedRequest
+// (pas d'autre origine, corps JSON), sinon une page web ou un poste du réseau ferait lire un dossier quelconque.
+const LOOPBACK = /^(127\.\d+\.\d+\.\d+|::1|::ffff:127\.\d+\.\d+\.\d+)$/;
+const fromThisMachine = (req) => LOOPBACK.test(req.socket?.remoteAddress || '') && isTrustedRequest(req);
+async function startCrawl(body, req) {
   // { resume: <id> } : reprise d'un crawl interrompu depuis son journal (GET /api/pending les liste).
   if (body.resume) return launchCrawl(null, {}, 'ui', { resume: String(body.resume) });
   // Changements de sitemap : la référence (crawl précédent de l'historique, ou texte collé) devient une liste d'URL.
   const opts = await resolveSitemapPrevious(toCrawlerOptions(body.options || {}), { loadCrawl: (name) => (safeName(name) ? loadCrawl(safeName(name)).catch(() => null) : null) });
+  opts.allowLocalFiles = !!req && fromThisMachine(req);
   return launchCrawl(body.url, opts, 'ui');
 }
 async function launchCrawl(url, opts, via, { resume = null } = {}) {
@@ -199,7 +205,7 @@ const server = http.createServer(async (req, res) => {
     if (await gateway.handle(req, res, p, url, { send, readBody })) return;
     if (p === '/api/env') return send(res, 200, { version: VERSION, chrome: findChrome(), node: process.version, platform: process.platform });
     if (p === '/api/state') return send(res, 200, { running: !!crawler && crawler.phase !== 'done', progress: crawler?.progress() || null, hasResult: !!lastResult, file: lastFile });
-    if (p === '/api/crawl' && req.method === 'POST') return send(res, 200, await startCrawl(await readBody(req)));
+    if (p === '/api/crawl' && req.method === 'POST') return send(res, 200, await startCrawl(await readBody(req), req));
     if (p === '/api/stop' && req.method === 'POST') {
       crawler?.stop();
       return send(res, 200, { ok: true });

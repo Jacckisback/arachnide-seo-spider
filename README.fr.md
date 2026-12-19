@@ -33,6 +33,10 @@ Pas de compte, pas de cloud : vos données restent sur votre machine. Testé sur
   <img src="docs/screenshots/dashboard.png" alt="Vue d’ensemble : score de santé SEO en quatre anneaux (technique, contenu, maillage, performance), priorités, indicateurs clés et points forts" width="100%">
 </p>
 
+## 💻 Nouveau : crawler un site enregistré sur votre ordinateur
+
+Auditez un site **avant sa mise en ligne** : export statique, aperçu décompressé, maquette. Saisissez le chemin de sa page de départ dans le champ URL, sous macOS, Windows ou Linux, en chemin simple (`/Users/alex/Downloads/Café du port (2)/Home.html`, `C:\Users\alex\Downloads\Café du port (2)\Home.html`) ou en URL `file://`, encodée ou non. Arachnide sert le dossier sur `127.0.0.1` le temps du crawl, en lecture seule : tous les contrôles s’appliquent et un fichier absent est un vrai 404. Le crawl reste **dans le dossier de la page de départ**, jamais au-dessus. HTTPS, HSTS et compression, qui dépendent de l’hébergement, ne sont pas signalés. Pour un aperçu en « noindex, nofollow », cochez *Suivre les liens nofollow* (`--follow-nofollow`). Les chemins locaux ne sont acceptés que depuis cet ordinateur : l’application ouverte en local, la ligne de commande et le serveur MCP local. Guide : **[docs/LOCAL-SITES.fr.md](docs/LOCAL-SITES.fr.md)**.
+
 ## 🤖 Nouveau en 3.26 : les visites envoyées par les assistants IA, et les pages à élaguer
 
 Vers quelles pages ChatGPT, Claude, Perplexity ou Gemini envoient-ils vraiment des lecteurs ? Avec **Google Analytics 4** connecté, Arachnide affiche désormais les **visites envoyées par les assistants IA, page par page** (douze assistants reconnus ; automatique avec l’API, ou ajoutez la dimension *Source de la session* à l’export CSV). Et le nouvel onglet **Pages à élaguer** donne **un verdict par page indexable** — *À garder*, *À améliorer*, *À rediriger* ou *Noindex ou suppression* — d’après la Search Console et GA4, avec la raison et une cible de redirection quand une page plus forte couvre le même sujet. Une page vers laquelle un assistant IA envoie des visiteurs est gardée, même sans trafic Google. Ce sont des candidates à examiner : rien n’est ajouté au score et rien n’est appliqué au site. Aussi en 3.26 : deux contrôles de conflits de directives (noindex + canonical, noindex + robots.txt) et Node.js 20 minimum. [Détails](docs/GOOGLE-AND-SCHEDULES.md) (en anglais).
@@ -395,6 +399,8 @@ Basculez entre **2D** et **3D**, colorez selon l’indexabilité, les problèmes
 
 ```bash
 node src/cli.mjs https://www.example.com --max 2000 --csv --report --lang fr
+node src/cli.mjs "$HOME/Downloads/Café du port (2)/Home.html" --follow-nofollow --report
+node src/cli.mjs "C:\Users\alex\Downloads\Café du port (2)\Home.html" --csv
 node src/cli.mjs https://www.example.com --render --ua googlebotMobile --report --client "ACME" --author "Your name"
 node src/cli.mjs --list urls.txt --lang de --csv
 node src/cli.mjs --sitemap https://www.example.com/sitemap.xml --extract "price=.price" --extract "sku=xpath://meta[@itemprop='sku']/@content" --csv
