@@ -43,6 +43,8 @@ function candidates(p) {
   } catch {
     /* « % » littéral dans le nom : pris tel quel */
   }
+  // Windows : « /C:/Users/… », reste d'une URL file:// dont on a retiré le schéma à la main → « C:/Users/… ».
+  if (process.platform === 'win32') for (const x of [...out]) if (/^[/\\][a-z]:[/\\]/i.test(x)) out.push(x.slice(1));
   for (const x of [...out]) out.push(x.normalize('NFC'), x.normalize('NFD'));
   return [...new Set(out)];
 }
@@ -63,7 +65,7 @@ export function resolveLocalTarget(input) {
     p = s;
   }
   let found = null;
-  for (const c of candidates(path.resolve(p))) {
+  for (const c of [...new Set(candidates(p).map((x) => path.resolve(x)))]) {
     try {
       found = { path: c, stat: fs.statSync(c) };
       break;
@@ -78,7 +80,8 @@ export function resolveLocalTarget(input) {
     if (!index) throw fail('toast.localNotFound', `No index.html in ${found.path}: give the HTML file to start from`);
     file = index;
   }
-  file = fs.realpathSync(file);
+  // Chemin canonique du système (native) : sous Windows, nom long et non « RUNNER~1 » (8.3), pour un port unique par dossier.
+  file = fs.realpathSync.native(file);
   const root = path.dirname(file);
   return { root, file, rel: path.relative(root, file) };
 }
@@ -128,7 +131,7 @@ function handler(root) {
     if (rel.includes('\0')) return end(400);
     const target = path.resolve(root, '.' + path.sep + rel.replace(/^[/\\]+/, ''));
     if (!inside(root, target)) return end(404);
-    fs.realpath(target, (err, real) => {
+    fs.realpath.native(target, (err, real) => {
       // Lien symbolique qui mène hors de la racine : traité comme absent.
       if (err || !inside(root, real)) return end(404);
       fs.stat(real, (e2, st) => {

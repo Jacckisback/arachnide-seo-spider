@@ -12,7 +12,7 @@ import { isLocalInput, resolveLocalTarget, acquireLocalServer, releaseLocalServe
 // <tmp>/Téléchargements/Café du port (2)/Home.html + site/…, et à côté <tmp>/Téléchargements/secret/ qui ne doit
 // jamais être lu.
 function makeSite() {
-  const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'arachnide-local-')));
+  const base = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'arachnide-local-')));
   const dl = path.join(base, 'Téléchargements');
   const root = path.join(dl, 'Café du port (2)');
   const w = (rel, html) => {
